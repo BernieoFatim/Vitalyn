@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vitalyn - Heart Risk Predictor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f4f7f9; }
+        .card { box-shadow: 0 10px 30px rgba(220, 38, 38, 0.15); /* Soft red shadow */ }
+        .optional-label { color: #888; font-size: 0.85rem; }
+        
+        /* Custom Styles for Result Boxes */
+        .risk-low { background-color: #d1fae5; color: #065f46; border-bottom: 5px solid #10b981; }
+        .risk-high { background-color: #fee2e2; color: #991b1b; border-bottom: 5px solid #dc2626; }
+        .risk-moderate { background-color: #fef3c7; color: #92400e; border-bottom: 5px solid #f59e0b; }
+        
+        input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { : textfield; }
+        
+        .input-group { position: relative; }
+        .input-group .unit {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+        
+        .bmi-display { transition: all 0.3s; }
+        
+        /* BMI Color Classes */
+        .bmi-normal { background-color: #d1fae5; color: #065f46; border: 1px solid #10b981; } /* Green */
+        .bmi-alert { background-color: #fef3c7; color: #92400e; border: 1px solid #f59e0b; } /* Yellow */
+        .bmi-danger { background-color: #fee2e2; color: #991b1b; border: 1px solid #dc2626; } /* Red */
+        
+        /* Custom Slider Style */
+        input[type=range] { 
+            -webkit-appearance: none; width: 100%; height: 8px; background: #fee2e2; border-radius: 4px; outline: none; transition: opacity .2s;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; width: 18px; height: 18px; background: #dc2626; cursor: pointer; border-radius: 50%;
+            box-shadow: 0 0 5px rgba(220, 38, 38, 0.5);
+        }
+        
+        /* FIX: Ensure labels for Family/Diabetes are single line */
+        .aligned-label { line-height: 1.25; height: 3.125rem; display: flex; align-items: center; } /* Adjusted height to match input */
+
+        /* HEARTBEAT ANIMATION */
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .beating-heart {
+            display: inline-block;
+            color: #dc2626; /* red-600 */
+            margin-right: 0.5rem;
+            animation: heartbeat 2s infinite ease-in-out; /* Slow 2 second pulse */
+            font-size: 1.2em; /* Size relative to the surrounding text */
+            line-height: 1;
+        }
+        
+        /* FINAL POLISH: Sharpen result area fonts */
+        #risk-message { font-weight: 600; } /* Make result message sharper */
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen flex items-center justify-center">
+
+    <div id="app" class="w-full max-w-xl bg-white rounded-xl card p-6 md:p-10">
+        <!-- TITLE WITH BEATING HEART -->
+        <h1 class="text-3xl font-extrabold text-gray-800 mb-2 text-center flex items-center justify-center">
+            <span class="beating-heart">
+                <!-- NEW CLASSIC HEART SVG PATH -->
+                <svg fill="currentColor" viewBox="0 0 16 16" width="1em" height="1em">
+                    <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.736 8 15-7.534 4.736 3.562-3.248 8 1.314z"/>
+                </svg>
+            </span>
+            Vitalyn&nbsp;<span class="text-red-600">Risk Analyser</span>
+        </h1>
+        <p class="text-gray-500 text-center mb-6">Answer honestly for accurate results.</p>
+        
+        <!-- Questionnaire Form -->
+        <form id="vitalyn-form" class="space-y-6">
+
+            <!-- VITAL METRICS -->
+            <div class="bg-gray-50 p-4 rounded-xl">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4 border-b border-gray-300 pb-2">1. Basic Information</h2>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="flex flex-col">
+                        <label for="gender" class="text-sm font-medium text-gray-700 mb-1">Gender</label>
+                        <select id="gender" required class="p-2 border border-gray-300 rounded-lg focus:ring-red-600 focus:border-red-600">
+                            <option value="1">Female</option>
+                            <option value="2">Male</option>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <label for="age" class="text-sm font-medium text-gray-700 mb-1">Age (Years)</label>
+                        <input type="number" id="age" min="18" max="100" required class="p-2 border border-gray-300 rounded-lg focus:ring-red-600 focus:border-red-600" placeholder="e.g., 45">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mt-4">
+                    <div class="flex flex-col input-group">
+                        <label for="height" class="text-sm font-medium text-gray-700 mb-1">Height</label>
+                        <input type="number" id="height" min="140" max="250" step="1" required class="p-2 border border-gray-300 rounded-lg focus:ring-red-600 focus:border-red-600" placeholder="e.g., 175">
+                        <span class="unit">cm</span>
+                    </div>
+
+                    <div class="flex flex-col input-group">
+                        <label for="weight" class="text-sm font-medium text-gray-700 mb-1">Weight</label>
+                        <input type="number" id="weight" min="40" max="200" step="1" required class="p-2 border border-gray-300 rounded-lg focus:ring-red-600 focus:border-red-600" placeholder="e.g., 75">
+                        <span class="unit">kg</span>
+                    </div>
+                </div>
+                
+                <!-- BMI Display -->
+                <div id="bmi-output" class="bmi-display mt-4 p-3 rounded-lg text-center font-bold text-gray-700 hidden">
+                    Your calculated BMI is: <span id="bmi-value" class="text-xl">--</span> (<span id="bmi-status">--</span>)
+                </div>
+            </div>
+
+            <!-- MEDICAL HISTORY & STRESS -->
+            <div class="bg-purple-50 p-4 rounded-xl">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4 border-b border-purple-300 pb-2">2. History & Wellness</h2>
+                
+                <div class="grid grid-cols-3 gap-4">
+                    <!-- Family History (Aligned) -->
+                    <div class="flex flex-col">
+                        <label for="familyHistory" class="text-sm font-medium text-gray-700 mb-1 aligned-label">Family Heart History</label>
+                        <select id="familyHistory" required class="p-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500">
+                            <option value="0">No</option>
+                            <option value="1">Yes</option>
+                        </select>
+                    </div>
+
+                    <!-- Diabetes (Aligned) -->
+                    <div class="flex flex-col">
+                        <label for="diabetes" class="text-sm font-medium text-gray-700 mb-1 aligned-label">Diagnosed with Diabetes</label>
+                        <select id="diabetes" required class="p-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500">
+                            <option value="0">No</option>
+                            <option value="1">Yes</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Empty div to occupy the 3rd column for alignment -->
+                    <div></div> 
+                </div>
+
+                <!-- Stress Level (Slider - NOW FULL WIDTH) -->
+                <div class="flex flex-col mt-4 col-span-3"> 
+                    <label for="stressLevel" class="text-sm font-medium text-gray-700 mb-1">Stress Level (1-10): <span id="stress-value-display" class="font-bold text-red-600">5</span></label>
+                    <input type="range" id="stressLevel" min="1" max="10" value="5" required>
+                </div>
+            </div>
+
+            <!-- LIFESTYLE INDICATORS (Expanded) -->
+            <div class="bg-green-50 p-4 rounded-xl">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4 border-b border-green-300 pb-2">3. Lifestyle</h2>
+                
+                <div class="grid grid-cols-3 gap-4">
+                    <!-- Smoking -->
+                    <div class="flex flex-col">
+                        <label for="smoke" class="text-sm font-medium text-gray-700 mb-1">Smoking</label>
+                        <select id="smoke" required class="p-2 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500">
+                            <option value="0">No</option>
+                            <option value="1">Yes</option>
+                        </select>
+                    </div>
+
+                    <!-- Active -->
+                    <div class="flex flex-col">
+                        <label for="active" class="text-sm font-medium text-gray-700 mb-1">Physically Active</label>
+                        <select id="active" required class="p-2 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500">
+                            <option value="1">Yes</option>
+                            <option value="0">No</option>
+                        </select>
+                    </div>
+
+                    <!-- Alcohol -->
+                    <div class="flex flex-col">
+                        <label for="alco" class="text-sm font-medium text-gray-700 mb-1">Alcohol Use</label>
+                        <select id="alco" required class="p-2 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500">
+                            <option value="0">No</option>
+                            <option value="1">Yes</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mt-4">
+                     <!-- Sleep Hours (New Input) -->
+                    <div class="flex flex-col input-group">
+                        <label for="sleepHours" class="text-sm font-medium text-gray-700 mb-1">Hours of Sleep (Daily)</label>
+                        <input type="number" id="sleepHours" min="0" max="12" step="0.5" required class="p-2 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500" placeholder="e.g., 7.5">
+                        <span class="unit">hrs</span>
+                    </div>
+
+                    <!-- Water Intake (New Input) -->
+                    <div class="flex flex-col input-group">
+                        <label for="waterLiters" class="text-sm font-medium text-gray-700 mb-1">Water Intake (Daily)</label>
+                        <input type="number" id="waterLiters" min="0" max="5" step="0.1" required class="p-2 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500" placeholder="e.g., 2.5">
+                        <span class="unit">Liters</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- OPTIONAL MEDICAL METRICS -->
+            <div class="bg-blue-50 p-4 rounded-xl">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4 border-b border-blue-300 pb-2">4. Key Indicators (Optional)</h2>
+                <p class="text-sm optional-label mb-4">Fill these in for <b>highest accuracy</b>. If unknown, leave blank (median is used).</p>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- Systolic BP -->
+                    <div class="flex flex-col input-group">
+                        <label for="systolic" class="text-sm font-medium text-gray-700 mb-1">Systolic BP (Top)</label>
+                        <input type="number" id="systolic" class="p-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="e.g., 120">
+                    </div>
+                    <!-- Diastolic BP -->
+                    <div class="flex flex-col input-group">
+                        <label for="diastolic" class="text-sm font-medium text-gray-700 mb-1">Diastolic BP (Bottom)</label>
+                        <input type="number" id="diastolic" class="p-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="e.g., 80">
+                    </div>
+                    
+                    <!-- Cholesterol Level -->
+                    <div class="flex flex-col">
+                        <label for="cholesterol" class="text-sm font-medium text-gray-700 mb-1">Cholesterol Level</label>
+                        <select id="cholesterol" class="p-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Select if known</option>
+                            <option value="1">Normal</option>
+                            <option value="2">Above Normal</option>
+                            <option value="3">Well Above Normal</option>
+                        </select>
+                    </div>
+
+                    <!-- Glucose Level -->
+                    <div class="flex flex-col">
+                        <label for="glucose" class="text-sm font-medium text-gray-700 mb-1">Glucose Level</label>
+                        <select id="glucose" class="p-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Select if known</option>
+                            <option value="1">Normal</option>
+                            <option value="2">Above Normal</option>
+                            <option value="3">Well Above Normal</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" id="calculate-button" class="w-full bg-red-600 text-white py-3 rounded-lg font-bold text-lg hover:bg-red-700 transition duration-150 shadow-lg shadow-red-300/50">
+                Calculate Vitalyn Risk Score
+            </button>
+        </form>
+
+        <!-- Result Display -->
+        <div id="result-container" class="mt-8 hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 border-b border-red-200 pb-2 text-center">Risk Assessment Result</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                <!-- Donut Chart & Score -->
+                <div class="flex flex-col items-center">
+                    <div class="relative w-40 h-40">
+                        <canvas id="risk-chart" class="w-full h-full"></canvas>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="risk-percentage" class="text-4xl font-extrabold text-gray-800">--</span>
+                            <span class="text-sm font-semibold mt-[-5px]" id="risk-score-label" style="color: #4b5563;">Risk Score</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Risk Level & Message -->
+                <div>
+                    <div id="risk-box" class="p-4 rounded-xl transition duration-500 card">
+                        <p id="risk-level" class="text-2xl font-extrabold"></p>
+                        <p id="risk-message" class="text-sm mt-2"></p>
+                    </div>
+                </div>
+            </div>
+            
+
+            <div id="recommendations" class="mt-6 p-5 bg-purple-50 rounded-xl border border-purple-300 text-purple-700">
+                <h3 class="font-bold text-purple-700 mb-3 text-lg">Next Steps for a Healthier Heart:</h3>
+                <ul class="list-disc list-inside text-sm text-gray-700 space-y-2">
+                    <li id="rec-stress" class="text-gray-700"><b>Stress:</b> Implement stress reduction techniques like meditation or exercise.</li>
+                    <li id="rec-sleep" class="text-gray-700"><b>Sleep:</b> Aim for 7-9 hours of consistent, quality sleep per night.</li>
+                    <li id="rec-water" class="text-gray-700"><b>Hydration:</b> Maintain adequate water intake throughout the day.</li>
+                    <li id="rec-bp" class="text-gray-700"><b>Blood Pressure:</b> Have your BP checked and recorded accurately.</li>
+                    <li id="rec-cholesterol" class="text-gray-700"><b>Cholesterol/Glucose:</b> Consult a doctor if levels are Above Normal (2) or Well Above Normal (3).</li>
+                    <li id="rec-lifestyle" class="text-gray-700"><b>Lifestyle:</b> Commit to quitting smoking or reducing alcohol use.</li>
+                    <li id="rec-history" class="hidden text-gray-700"><b>History:</b> Given your family history/diabetes, regular medical monitoring is crucial.</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Error/Validation Message -->
+        <div id="error-message" class="mt-4 p-3 hidden bg-red-100 border border-red-400 text-red-700 rounded-lg font-semibold" role="alert">
+            Validation Error: Please check all required fields. Ensure numerical inputs are within a reasonable range.
+        </div>
+    </div>
+
+    <script>
+        // --- 1. IMPUTATION CONSTANTS (from new dataset statistics) ---
+        const MEDIAN_STATS = {
+            systolic_median: 118.0,
+            diastolic_median: 76.0,
+            cholesterol_mode: 1, 
+            glucose_mode: 1, 
+        };
+        
+        // --- 2. PREDICTION SIMULATION LOGIC ---
+        // Tiers for Donut Chart Coloring and Risk Message
+        const RISK_THRESHOLDS = {
+            HIGH: 70, // >= 70% is HIGH
+            MODERATE: 35, // 35% to 69% is MODERATE
+        };
+        const COLOR_MAP = {
+            HIGH: '#dc2626', // Red-600
+            MODERATE: '#f59e0b', // Amber-500
+            LOW: '#10b981', // Emerald-500
+            GRAY: '#e5e7eb' // Gray for remaining arc
+        };
+
+        function getPrediction(data) {
+            let score = 0;
+            
+            score += data.age * 0.05;
+            score += data.bmi * 0.15; // BMI is the strongest predictor
+
+            // BP Risk Factor
+            if (data.systolic >= 140 || data.diastolic >= 90) score += 4.0;
+            else if (data.systolic >= 130 || data.diastolic >= 85) score += 2.0;
+            else if (data.systolic >= 120 || data.diastolic >= 80) score += 1.0;
+
+            // Lab Metrics
+            if (data.cholesterol > 1) score += 3.0 * data.cholesterol;
+            if (data.glucose > 1) score += 3.0 * data.glucose;
+
+            // Lifestyle & History 
+            if (data.smoke == 1) score += 3.5; 
+            if (data.active == 0) score += 2.5;
+            if (data.alco == 1) score += 1.0;
+            
+            // ENRICHED FIELDS
+            score += data.stressLevel * 0.5;
+            if (data.diabetes == 1) score += 4.0; 
+            if (data.familyHistory == 1) score += 2.5; 
+            
+            // Gender bias
+            if (data.gender == 2) score += 1.0;
+
+            // SLEEP Influence (Ideal is 7-9 hours)
+            let sleepDeviation = Math.abs(data.sleepHours - 8);
+            if (sleepDeviation > 1.5) score += (sleepDeviation - 1.5) * 1.5; 
+
+            // WATER Influence (Bonus for sufficient hydration, assumed > 2.0L)
+            if (data.waterLiters >= 2.0) score -= 0.5; // Minor positive effect
+            
+            const MIN_POSSIBLE_SCORE = 10;
+            const MAX_POSSIBLE_SCORE = 38;
+            
+            let normalizedScore = (score - MIN_POSSIBLE_SCORE) / (MAX_POSSIBLE_SCORE - MIN_POSSIBLE_SCORE);
+            let riskPercentage = Math.round(Math.min(100, Math.max(0, normalizedScore * 100)));
+
+            // Determine Risk Level Code (1=High, 2=Moderate, 0=Low)
+            let riskLevelCode;
+            if (riskPercentage >= RISK_THRESHOLDS.HIGH) {
+                riskLevelCode = 1;
+            } else if (riskPercentage >= RISK_THRESHOLDS.MODERATE) {
+                riskLevelCode = 2;
+            } else {
+                riskLevelCode = 0;
+            }
+
+            return { prediction: riskLevelCode, percentage: riskPercentage };
+        }
+
+
+        // --- 3. CANVAS DRAWING FUNCTION ---
+
+        function drawDonutChart(percentage) {
+            const canvas = document.getElementById('risk-chart');
+            const ctx = canvas.getContext('2d');
+            const size = canvas.width = canvas.height = 160; // Set size
+            const centerX = size / 2;
+            const centerY = size / 2;
+            const radius = 70;
+            const thickness = 15;
+            const startAngle = -0.5 * Math.PI; // Start at 12 o'clock
+
+            // Determine color based on percentage
+            let color;
+            if (percentage >= RISK_THRESHOLDS.HIGH) {
+                color = COLOR_MAP.HIGH;
+            } else if (percentage >= RISK_THRESHOLDS.MODERATE) {
+                color = COLOR_MAP.MODERATE;
+            } else {
+                color = COLOR_MAP.LOW;
+            }
+
+            ctx.clearRect(0, 0, size, size);
+
+            // Draw the gray background circle (the remaining risk)
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+            ctx.lineWidth = thickness;
+            ctx.strokeStyle = COLOR_MAP.GRAY;
+            ctx.stroke();
+
+            // Draw the risk arc
+            const endAngle = startAngle + (percentage / 100) * 2 * Math.PI;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+            ctx.lineWidth = thickness + 1; // Slightly thicker for emphasis
+            ctx.strokeStyle = color;
+            ctx.lineCap = 'round'; // Round caps look better for donuts
+            ctx.stroke();
+
+            return color; // Return the determined color for the text
+        }
+
+
+        // --- 4. UI LOGIC AND EVENT HANDLERS ---
+
+        // Helper function to apply color to recommendation lines
+        function applyRecColor(elementId, isProblem) {
+            const el = document.getElementById(elementId);
+            // Bolding is handled by the <b> tag inside the li, but we apply text color to the li
+            el.className = isProblem ? 'text-red-600' : 'text-gray-700';
+            // The <b> tag will inherit this color
+        }
+
+
+        // Display BMI in real-time
+        function calculateAndDisplayBMI() {
+            const height = parseFloat(document.getElementById('height').value);
+            const weight = parseFloat(document.getElementById('weight').value);
+            const bmiOutput = document.getElementById('bmi-output');
+            const bmiValueSpan = document.getElementById('bmi-value');
+            const bmiStatusSpan = document.getElementById('bmi-status');
+            
+            // Reset classes
+            bmiOutput.classList.remove('bmi-normal', 'bmi-alert', 'bmi-danger');
+
+            if (height > 0 && weight > 0) {
+                const bmi = weight / Math.pow(height / 100, 2);
+                bmiValueSpan.textContent = bmi.toFixed(2);
+                
+                let statusText;
+                let statusClass;
+
+                if (bmi < 18.5) {
+                    statusText = 'Underweight';
+                    statusClass = 'bmi-alert';
+                } else if (bmi >= 18.5 && bmi < 25.0) {
+                    statusText = 'Normal';
+                    statusClass = 'bmi-normal';
+                } else if (bmi >= 25.0 && bmi < 30.0) {
+                    statusText = 'Overweight';
+                    statusClass = 'bmi-alert';
+                } else { // >= 30.0
+                    statusText = 'Obese';
+                    statusClass = 'bmi-danger';
+                }
+
+                bmiStatusSpan.textContent = statusText;
+                bmiOutput.classList.add(statusClass);
+                bmiOutput.classList.remove('hidden');
+            } else {
+                bmiOutput.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('height').addEventListener('input', calculateAndDisplayBMI);
+        document.getElementById('weight').addEventListener('input', calculateAndDisplayBMI);
+        
+        // Update stress slider display value
+        document.getElementById('stressLevel').addEventListener('input', function() {
+            document.getElementById('stress-value-display').textContent = this.value;
+        });
+
+        // Form submission handler
+        document.getElementById('vitalyn-form').addEventListener('submit', function(event) {
+            event.preventDefault();
+            
+            const form = event.target;
+            const errorMessage = document.getElementById('error-message');
+            const resultContainer = document.getElementById('result-container');
+            const riskBox = document.getElementById('risk-box');
+            const riskLevel = document.getElementById('risk-level');
+            const riskMessage = document.getElementById('risk-message');
+            const riskPercentageDisplay = document.getElementById('risk-percentage');
+            
+            errorMessage.classList.add('hidden');
+            
+            // 1. Data Collection and Imputation
+            let data = {};
+            let hasMissingVitals = false;
+            let needsHistoryWarning = false;
+
+            // Required Fields
+            data.gender = parseInt(form.gender.value);
+            data.age = parseFloat(form.age.value);
+            data.height = parseFloat(form.height.value);
+            data.weight = parseFloat(form.weight.value);
+            data.smoke = parseInt(form.smoke.value);
+            data.active = parseInt(form.active.value);
+            data.alco = parseInt(form.alco.value);
+            
+            // NEW Required Fields
+            data.diabetes = parseInt(form.diabetes.value);
+            data.familyHistory = parseInt(form.familyHistory.value);
+            data.stressLevel = parseInt(form.stressLevel.value);
+            data.sleepHours = parseFloat(form.sleepHours.value); // New
+            data.waterLiters = parseFloat(form.waterLiters.value); // New
+
+            // Calculate BMI
+            data.bmi = data.weight / Math.pow(data.height / 100, 2);
+
+            // Optional Fields (Imputation logic: If value is empty, use median/mode)
+            data.systolic = form.systolic.value ? parseFloat(form.systolic.value) : (hasMissingVitals = true, MEDIAN_STATS.systolic_median);
+            data.diastolic = form.diastolic.value ? parseFloat(form.diastolic.value) : (hasMissingVitals = true, MEDIAN_STATS.diastolic_median);
+            data.cholesterol = form.cholesterol.value ? parseInt(form.cholesterol.value) : (hasMissingVitals = true, MEDIAN_STATS.cholesterol_mode);
+            data.glucose = form.glucose.value ? parseInt(form.glucose.value) : (hasMissingVitals = true, MEDIAN_STATS.glucose_mode);
+
+            // Basic validation check
+            if (isNaN(data.age) || data.age < 18 || isNaN(data.height) || isNaN(data.weight) || data.height < 140 || data.height > 250 || data.weight < 40 || data.weight > 200 || isNaN(data.sleepHours) || isNaN(data.waterLiters)) {
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+
+            // Check if history warning is needed
+            if (data.diabetes == 1 || data.familyHistory == 1) {
+                needsHistoryWarning = true;
+            }
+
+            // 2. Run Prediction Simulation
+            const { prediction, percentage } = getPrediction(data);
+            
+            // 3. Update UI and Visualization
+            riskBox.className = 'p-4 rounded-xl transition duration-500 card'; // Reset classes
+            
+            // Draw the beautiful donut chart AND get the color
+            const scoreColor = drawDonutChart(percentage);
+            riskPercentageDisplay.textContent = `${percentage}`;
+            riskPercentageDisplay.style.color = scoreColor; // Set number color to match arc color
+
+            // Clear dynamic messages
+            const recHistory = document.getElementById('rec-history');
+            const recMissing = document.getElementById('rec-missing');
+            if (recMissing) recMissing.remove();
+            recHistory.classList.add('hidden');
+
+
+            let riskText;
+            if (prediction === 1) { // High Risk
+                riskBox.classList.add('risk-high');
+                riskText = "High Risk Warning";
+                riskMessage.textContent = "IMMEDIATE ATTENTION REQUIRED. Your combined profile points to a critical risk. Consult your doctor immediately.";
+            } else if (prediction === 2) { // Moderate Risk
+                riskBox.classList.add('risk-moderate');
+                riskText = "Moderate Risk";
+                riskMessage.textContent = "Your metrics show moderate risk. Aggressive lifestyle changes and professional consultation are necessary to prevent future complications.";
+            } else { // Low Risk
+                riskBox.classList.add('risk-low');
+                riskText = "Low Risk";
+                riskMessage.textContent = "Your current profile suggests a low cardiovascular risk. Maintain your healthy habits and continue regular check-ups to ensure long-term wellness.";
+            }
+            // Apply title case to Risk Level (Low Risk, Moderate Risk, etc.)
+            riskLevel.textContent = riskText; 
+            
+            // --- 4. Update Recommendations with Conditional Coloring ---
+
+            // Stress
+            const stressProblem = data.stressLevel >= 8;
+            applyRecColor('rec-stress', stressProblem);
+            if (data.stressLevel >= 8) {
+                document.getElementById('rec-stress').innerHTML = `<b>Stress:</b> Your high stress level (${data.stressLevel}/10) is a major factor. Prioritize mindfulness and relaxation techniques.`;
+            } else {
+                document.getElementById('rec-stress').innerHTML = `<b>Stress:</b> Maintain your current level, but implement daily relaxation habits.`;
+            }
+            
+            // Sleep
+            const sleepProblem = data.sleepHours < 6 || data.sleepHours > 9;
+            applyRecColor('rec-sleep', sleepProblem);
+            if (data.sleepHours < 6) {
+                document.getElementById('rec-sleep').innerHTML = `<b>Sleep:</b> CRITICAL: Your ${data.sleepHours} hours is too low. Aim for 7-9 hours for cardiac recovery.`;
+            } else if (data.sleepHours > 9) {
+                document.getElementById('rec-sleep').innerHTML = `<b>Sleep:</b> You are getting high hours of sleep (${data.sleepHours}). Ensure the quality is good, or talk to a doctor if you feel fatigued.`;
+            } else {
+                document.getElementById('rec-sleep').innerHTML = `<b>Sleep:</b> Excellent! Aim for consistent 7-9 hours per night.`;
+            }
+
+            // Water
+            const waterProblem = data.waterLiters < 1.5;
+            applyRecColor('rec-water', waterProblem);
+            if (data.waterLiters < 1.5) {
+                document.getElementById('rec-water').innerHTML = `<b>Hydration:</b> Your intake (${data.waterLiters}L) is low. Increase water consumption to support vital functions.`;
+            } else {
+                document.getElementById('rec-water').innerHTML = `<b>Hydration:</b> Adequate water intake achieved. Keep it up.`;
+            }
+
+            // BP
+            const bpProblem = data.systolic >= 140 || data.diastolic >= 90;
+            applyRecColor('rec-bp', bpProblem);
+            document.getElementById('rec-bp').innerHTML = `<b>Blood Pressure:</b> Current reading is ${data.systolic}/${data.diastolic}. Target is below 120/80.`;
+            
+            // Cholesterol/Glucose (Problem if either is above normal)
+            const cholGlucoseProblem = data.cholesterol > 1 || data.glucose > 1;
+            applyRecColor('rec-cholesterol', cholGlucoseProblem);
+            document.getElementById('rec-cholesterol').innerHTML = `<b>Cholesterol/Glucose:</b> Consult a doctor if levels are Above Normal (2) or Well Above Normal (3).`;
+            
+            // Lifestyle (Smoke/Alco/Inactive)
+            const lifestyleProblem = data.smoke == 1 || data.alco == 1 || data.active == 0;
+            applyRecColor('rec-lifestyle', lifestyleProblem);
+            document.getElementById('rec-lifestyle').innerHTML = `<b>Lifestyle:</b> Commit to quitting smoking or reducing alcohol use.`;
+            
+            // History (Custom Color Logic)
+            const historyProblem = data.diabetes == 1 || data.familyHistory == 1;
+            const historyElement = document.getElementById('rec-history');
+            // FIX: Set class to red if problem, otherwise explicitly set it to gray-700 for neutral color
+            historyElement.className = historyProblem ? 'text-red-600' : 'text-gray-700';
+
+
+            // Add warnings for missing data or history
+            if (hasMissingVitals) {
+                 const missingLi = document.createElement('li');
+                 missingLi.id = 'rec-missing';
+                 missingLi.className = 'text-red-600 font-semibold';
+                 missingLi.innerHTML = '<b>Action Required:</b> Score used estimated values. Get a full blood panel (BP, Cholesterol, Glucose) for a verified result.';
+                 document.getElementById('recommendations').querySelector('ul').appendChild(missingLi);
+            }
+            if (needsHistoryWarning) {
+                recHistory.classList.remove('hidden');
+            }
+
+
+            resultContainer.classList.remove('hidden');
+            document.getElementById('calculate-button').textContent = "Recalculate Risk Score";
+            window.scrollTo({ top: resultContainer.offsetTop - 50, behavior: 'smooth' });
+        });
+        
+        // Initial drawing of the chart (0%)
+        window.onload = function() {
+            drawDonutChart(0);
+        }
+    </script>
+</body>
+</html>
